@@ -128,6 +128,10 @@ class AppViewModel(
         viewModelScope.launch { announcementRepository.alternarLike(id) }
     }
 
+    fun registrarAgendado(id: String) {
+        viewModelScope.launch { announcementRepository.registrarAgendado(id) }
+    }
+
     fun refrescarAnuncio(id: String) {
         viewModelScope.launch {announcementRepository.refrescar(id)}
     }

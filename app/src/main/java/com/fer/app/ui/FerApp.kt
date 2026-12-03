@@ -348,7 +348,11 @@ fun FerApp(
                         announcement = anuncio,
                         onBack = { navController.popBackStack() },
                         onLikeClick = { viewModel.alternarLike(id) },
-                        onAddToCalendarClick = { context.agregarAlCalendario(anuncio) }
+                        onAddToCalendarClick = {
+                            if (context.agregarAlCalendario(anuncio)) {
+                                viewModel.registrarAgendado(id)
+                            }
+                        }
                     )
                 } else {
                     // El anuncio se despublicó o ya no corresponde a la audiencia del usuario.

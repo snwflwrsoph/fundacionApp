@@ -7,8 +7,8 @@ import android.provider.CalendarContract
 import android.widget.Toast
 import com.fer.app.model.Announcement
 
-fun Context.agregarAlCalendario(anuncio: Announcement) {
-    val inicio = anuncio.eventStartMillis ?: return
+fun Context.agregarAlCalendario(anuncio: Announcement): Boolean {
+    val inicio = anuncio.eventStartMillis ?: return false
 
     val intent = Intent(Intent.ACTION_INSERT).apply {
         data = CalendarContract.Events.CONTENT_URI
@@ -22,9 +22,11 @@ fun Context.agregarAlCalendario(anuncio: Announcement) {
         anuncio.eventEndMillis?.let { putExtra(CalendarContract.EXTRA_EVENT_END_TIME, it) }
     }
 
-    try {
+    return try {
         startActivity(intent)
+        true
     } catch (e: ActivityNotFoundException) {
         Toast.makeText(this, "No hay una app de calendario instalada", Toast.LENGTH_SHORT).show()
+        false
     }
 }

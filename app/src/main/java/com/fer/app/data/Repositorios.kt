@@ -24,6 +24,7 @@ interface AnnouncementRepository {
 
     suspend fun alternarGuardado(id: String)
     suspend fun alternarLike(id: String)
+    suspend fun registrarAgendado(id: String)
     suspend fun marcarLeida(id: String)
     suspend fun reintentar()
 

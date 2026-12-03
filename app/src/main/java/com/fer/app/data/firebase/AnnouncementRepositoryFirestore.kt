@@ -28,6 +28,9 @@ class AnnouncementRepositoryFirestore(
 
     private val remotos = MutableStateFlow<List<Announcement>>(emptyList())
     private val guardados = MutableStateFlow(leerConjunto(CLAVE_GUARDADOS))
+    private val guardadosSincronizados = MutableStateFlow(leerConjunto(CLAVE_GUARDADOS_SINCRONIZADOS))
+    private val agendadosSincronizados = MutableStateFlow(leerConjunto(CLAVE_AGENDADOS_SINCRONIZADOS))
+    private val agendadosEnVuelo = mutableSetOf<String>()
     private val conLike = MutableStateFlow(leerConjunto(CLAVE_LIKES))
     private val likesSincronizados = MutableStateFlow(leerConjunto(CLAVE_LIKES_SINCRONIZADOS))
     private val likesEnVuelo = mutableSetOf<String>()
@@ -147,8 +150,66 @@ class AnnouncementRepositoryFirestore(
             }
     }
 
-    override suspend fun alternarGuardado(id: String) =
-        actualizarConjunto(guardados, CLAVE_GUARDADOS, id, id !in guardados.value)
+    override suspend fun alternarGuardado(id: String) {
+        val yaEstabaGuardado = id in guardados.value
+        val estaGuardadoAhora = !yaEstabaGuardado
+        actualizarConjunto(guardados, CLAVE_GUARDADOS, id, estaGuardadoAhora)
+
+        val sincronizadoEnServidor = id in guardadosSincronizados.value
+        if (estaGuardadoAhora == sincronizadoEnServidor) return
+
+        val delta = if (estaGuardadoAhora) 1L else -1L
+        ejecutarConSesion {
+            firestore.collection(COLECCION).document(id)
+                .update("guardados", FieldValue.increment(delta))
+                .addOnSuccessListener {
+                    actualizarConjunto(guardadosSincronizados, CLAVE_GUARDADOS_SINCRONIZADOS, id, estaGuardadoAhora)
+                }
+                .addOnFailureListener { error ->
+                    Log.w(TAG, "No se pudo sincronizar guardados de $id en Firestore; se conserva localmente", error)
+                }
+        }
+    }
+
+    override suspend fun registrarAgendado(id: String) {
+        if (id in agendadosSincronizados.value || id in agendadosEnVuelo) return
+
+        agendadosEnVuelo.add(id)
+        ejecutarConSesion(
+            onFalloSesion = { agendadosEnVuelo.remove(id) }
+        ) {
+            firestore.collection(COLECCION).document(id)
+                .update("agendados", FieldValue.increment(1L))
+                .addOnSuccessListener {
+                    agendadosEnVuelo.remove(id)
+                    val nuevos = agendadosSincronizados.value + id
+                    agendadosSincronizados.value = nuevos
+                    prefs.edit().putStringSet(CLAVE_AGENDADOS_SINCRONIZADOS, nuevos).apply()
+                }
+                .addOnFailureListener { error ->
+                    agendadosEnVuelo.remove(id)
+                    Log.w(TAG, "No se pudo sincronizar agendados de $id en Firestore", error)
+                }
+        }
+    }
+
+    private fun ejecutarConSesion(
+        onFalloSesion: () -> Unit = {},
+        accion: () -> Unit,
+    ) {
+        if (auth.currentUser != null) {
+            accion()
+            return
+        }
+        auth.signInAnonymously().addOnCompleteListener { tarea ->
+            if (tarea.isSuccessful && auth.currentUser != null) {
+                accion()
+            } else {
+                Log.w(TAG, "Sin sesión anónima para actualizar contador en Firestore", tarea.exception)
+                onFalloSesion()
+            }
+        }
+    }
 
     override suspend fun marcarLeida(id: String) {
         if (id in _leidas.value) return
@@ -227,6 +288,8 @@ class AnnouncementRepositoryFirestore(
         const val TAG = "FER"
         const val COLECCION = "anuncios"
         const val CLAVE_GUARDADOS = "saved_announcement_ids"
+        const val CLAVE_GUARDADOS_SINCRONIZADOS = "synced_saved_announcement_ids"
+        const val CLAVE_AGENDADOS_SINCRONIZADOS = "synced_scheduled_announcement_ids"
         const val CLAVE_LIKES = "liked_announcement_ids"
         const val CLAVE_LIKES_SINCRONIZADOS = "synced_liked_announcement_ids"
         const val CLAVE_LEIDAS = "read_announcement_ids"
