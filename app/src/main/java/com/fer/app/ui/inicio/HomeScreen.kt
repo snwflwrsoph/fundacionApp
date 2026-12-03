@@ -32,7 +32,6 @@ fun HomeScreen(
     onAnnouncementClick: (Announcement) -> Unit,
     onSaveClick: (Announcement) -> Unit,
     modifier: Modifier = Modifier,
-    onSeeAllClick: () -> Unit = {},
 ) {
     val featured = remember(announcements) {
         announcements.firstOrNull { it.isFeatured }
@@ -81,10 +80,12 @@ fun HomeScreen(
             contentType = "header",
             span = StaggeredGridItemSpan.FullLine,
         ) {
-            SectionHeader(
-                title = "Descubre más",
-                actionLabel = "Ver todo",
-                onActionClick = onSeeAllClick,
+            Text(
+                text = "Descubre más",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
 
@@ -98,35 +99,6 @@ fun HomeScreen(
                 onClick = { onAnnouncementClick(announcement) },
                 onSaveClick = { onSaveClick(announcement) },
                 imageHeight = if (index % 2 == 0) 150.dp else 110.dp,
-            )
-        }
-    }
-}
-
-@Composable
-private fun SectionHeader(
-    title: String,
-    actionLabel: String,
-    onActionClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        TextButton(onClick = onActionClick) {
-            Text(
-                text = actionLabel,
-                fontWeight = FontWeight.Bold,
             )
         }
     }

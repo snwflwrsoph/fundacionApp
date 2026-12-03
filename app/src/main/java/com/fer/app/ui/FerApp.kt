@@ -193,10 +193,6 @@ fun FerApp(
         }
     }
 
-    fun pantallaPendiente(nombre: String = "Pantalla") {
-        Toast.makeText(context, "$nombre pendiente", Toast.LENGTH_SHORT).show()
-    }
-
     fun alSeleccionarPestana(destino: BottomDestination) {
         when (destino) {
             BottomDestination.HOME -> navController.irAPestana(Routes.INICIO)
@@ -316,8 +312,7 @@ fun FerApp(
                     HomeScreen(
                         announcements = anuncios,
                         onAnnouncementClick = { navController.navigate(Routes.detalle(it.id)) },
-                        onSaveClick = viewModel::alternarGuardado,
-                        onSeeAllClick = { pantallaPendiente("Ver todo") }
+                        onSaveClick = viewModel::alternarGuardado
                     )
                 }
             }
