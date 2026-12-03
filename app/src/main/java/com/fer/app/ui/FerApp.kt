@@ -74,7 +74,6 @@ fun FerApp(
     val ajustes by viewModel.ajustes.collectAsState()
     val catalogo by viewModel.catalogo.collectAsState()
     val anuncios by viewModel.anuncios.collectAsState()
-    val todosLosAnuncios by viewModel.todosLosAnuncios.collectAsState()
     val estadoAnuncios by viewModel.estadoAnuncios.collectAsState()
     val leidas by viewModel.notificacionesLeidas.collectAsState()
     val lectorPantallaActivo = rememberLectorPantallaActivo()
@@ -103,11 +102,11 @@ fun FerApp(
                 viewModel.cambiarNotificaciones(false)
                 val actividad = context as? Activity
                 val puedeMostrarDialogo = actividad != null &&
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    ActivityCompat.shouldShowRequestPermissionRationale(
-                        actividad,
-                        Manifest.permission.POST_NOTIFICATIONS
-                    )
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ActivityCompat.shouldShowRequestPermissionRationale(
+                            actividad,
+                            Manifest.permission.POST_NOTIFICATIONS
+                        )
                 if (!puedeMostrarDialogo) {
                     Toast.makeText(
                         context,
@@ -138,21 +137,21 @@ fun FerApp(
     }
 
     // Si la app se abrió desde una notificación push o deep link, navega directo al anuncio.
-    LaunchedEffect(anuncioIdPendiente, perfil.onboardingCompleto, anuncios, todosLosAnuncios) {
+    LaunchedEffect(anuncioIdPendiente, perfil.onboardingCompleto, anuncios) {
         val destino = anuncioIdPendiente ?: return@LaunchedEffect
         if (!perfil.onboardingCompleto) return@LaunchedEffect
 
         val idResuelto = when {
             destino == MainActivity.DESTINO_RECIENTE -> {
-                val candidato = anuncios.firstOrNull() ?: todosLosAnuncios.firstOrNull()
+                val candidato = anuncios.firstOrNull()
                 candidato?.id ?: return@LaunchedEffect
             }
             destino.startsWith(MainActivity.PREFIJO_TITULO) -> {
-                if (todosLosAnuncios.isEmpty()) return@LaunchedEffect
+                if (anuncios.isEmpty()) return@LaunchedEffect
                 val tituloBuscado = destino.removePrefix(MainActivity.PREFIJO_TITULO)
-                val coincidencia = todosLosAnuncios.firstOrNull {
+                val coincidencia = anuncios.firstOrNull {
                     it.title.equals(tituloBuscado, ignoreCase = true)
-                } ?: anuncios.firstOrNull() ?: todosLosAnuncios.firstOrNull()
+                } ?: anuncios.firstOrNull()
                 coincidencia?.id ?: return@LaunchedEffect
             }
             else -> destino
@@ -335,7 +334,6 @@ fun FerApp(
             ) { entrada ->
                 val id = entrada.arguments?.getString(Routes.ARG_ID).orEmpty()
                 val anuncio = anuncios.firstOrNull { it.id == id }
-                    ?: todosLosAnuncios.firstOrNull { it.id == id }
 
                 // Al abrir el detalle, su notificación deja de aparecer como nueva.
                 LaunchedEffect(id) {

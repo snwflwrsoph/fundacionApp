@@ -60,9 +60,9 @@ class AppViewModel(
         perfilRepository.perfil
     ) { lista, perfil ->
         lista.filter { a ->
-            val visible = esParaAudiencia(a, perfil.tipoUsuario)
+            val visible = esParaAudiencia(a, perfil.tipoUsuario) && esParaGrupo(a, perfil)
             if (!visible) {
-                Log.w("FER", "[${a.id}] '${a.title}' oculto por audiencia ${a.audiences} (usuario=${perfil.tipoUsuario})")
+                Log.w("FER", "[${a.id}] '${a.title}' oculto: audiencias=${a.audiences} segmentos=${a.segmentos} (usuario=${perfil.tipoUsuario})")
             }
             visible
         }
@@ -79,10 +79,10 @@ class AppViewModel(
         viewModelScope.launch { _catalogo.value = catalogoRepository.cargarCatalogo() }
         viewModelScope.launch {
             combine(perfilRepository.perfil, ajustesRepository.ajustes) { perfil, ajustes ->
-                ajustes.notificaciones to perfil.tipoUsuario
+                ajustes.notificaciones to temasDe(perfil)
             }
                 .distinctUntilChanged()
-                .collect { (activas, tipo) -> sincronizarTemas(activas, tipo) }
+                .collect { (activas, temas) -> sincronizarTemas(activas, temas) }
         }
     }
 
@@ -205,27 +205,20 @@ class AppViewModel(
         viewModelScope.launch { ajustesRepository.guardar(transformar(ajustesRepository.ajustes.value)) }
     }
 
-    /** Activa/desactiva FCM y sincroniza la suscripción a temas según la preferencia y audiencia. */
-    private fun sincronizarTemas(activas: Boolean, tipo: TipoUsuario?) {
+    /** Activa/desactiva FCM y sincroniza la suscripción a temas según la preferencia y el perfil. */
+    private fun sincronizarTemas(activas: Boolean, misTemas: Set<String>) {
         runCatching {
             val mensajeria = FirebaseMessaging.getInstance()
             mensajeria.isAutoInitEnabled = activas
             if (!activas) {
                 NotificationManagerCompat.from(getApplication()).cancelAll()
             }
-            listOf("general", "todos").forEach { temaGeneral ->
-                val tarea = if (activas) mensajeria.subscribeToTopic(temaGeneral)
-                else mensajeria.unsubscribeFromTopic(temaGeneral)
+            TODOS_LOS_TEMAS.forEach { tema ->
+                val suscribir = activas && tema in misTemas
+                val tarea = if (suscribir) mensajeria.subscribeToTopic(tema)
+                else mensajeria.unsubscribeFromTopic(tema)
                 tarea.addOnCompleteListener {
-                    Log.d("FER", "Tema $temaGeneral (${if (activas) "suscrito" else "baja"}): ${it.isSuccessful}")
-                }
-            }
-            TipoUsuario.entries.forEach { t ->
-                val suscribir = activas && t == tipo
-                val tarea = if (suscribir) mensajeria.subscribeToTopic(temaDe(t))
-                else mensajeria.unsubscribeFromTopic(temaDe(t))
-                tarea.addOnCompleteListener {
-                    Log.d("FER", "Tema ${temaDe(t)} (${if (suscribir) "suscrito" else "baja"}): ${it.isSuccessful}")
+                    Log.d("FER", "Tema $tema (${if (suscribir) "suscrito" else "baja"}): ${it.isSuccessful}")
                 }
             }
         }
@@ -241,10 +234,41 @@ class AppViewModel(
             TipoUsuario.BECARIO -> "becario"
             TipoUsuario.ASPIRANTE -> "aspirante"
         }
-        // Para FCM
-        private fun temaDe(tipo: TipoUsuario) = when (tipo) {
-            TipoUsuario.BECARIO -> "becarios"
-            TipoUsuario.ASPIRANTE -> "aspirantes"
+        // Para FCM. "general" y "todos" quedan solo para dar de baja a quienes ya estaban suscritos.
+        private val TODOS_LOS_TEMAS = listOf(
+            "aspirantes", "becarios", "becarios_prepa", "becarios_maestria",
+            "becarios_uni_publica", "becarios_cetys", "becarios_udem", "becarios_tec",
+            "general", "todos"
+        )
+
+        private fun temasDe(p: PerfilUsuario): Set<String> = when (p.tipoUsuario) {
+            TipoUsuario.ASPIRANTE -> setOf("aspirantes")
+            TipoUsuario.BECARIO -> {
+                val detalle = when (p.nivelEducativo) {
+                    NivelEducativo.PREPARATORIA -> "becarios_prepa"
+                    NivelEducativo.MAESTRIA -> "becarios_maestria"
+                    NivelEducativo.UNIVERSIDAD -> when (p.tipoUniversidad) {
+                        TipoUniversidad.PUBLICA -> "becarios_uni_publica"
+                        TipoUniversidad.PRIVADA -> when (p.universidadId) {
+                            1 -> "becarios_udem"
+                            2 -> "becarios_cetys"
+                            3 -> "becarios_tec"
+                            else -> null
+                        }
+                        null -> null
+                    }
+                    null -> null
+                }
+                setOfNotNull("becarios", detalle)
+            }
+            null -> emptySet()
+        }
+
+        /** Los segmentos solo limitan a los becarios. Sin segmentos, lo ven todos los becarios. */
+        private fun esParaGrupo(anuncio: Announcement, perfil: PerfilUsuario): Boolean {
+            if (perfil.tipoUsuario != TipoUsuario.BECARIO || anuncio.segmentos.isEmpty()) return true
+            val misTemas = temasDe(perfil)
+            return anuncio.segmentos.any { it in misTemas }
         }
 
         private fun esParaAudiencia(anuncio: Announcement, tipo: TipoUsuario?): Boolean {

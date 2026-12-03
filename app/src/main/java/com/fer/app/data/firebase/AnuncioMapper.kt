@@ -56,6 +56,7 @@ internal fun DocumentSnapshot.aAnnouncement(ahoraMillis: Long): Announcement? {
         secondaryImageUrls = lista("imagenesSecundarias").filter { it.isNotBlank() },
         tags = tags,
         audiences = lista("audiencias"),
+        segmentos = lista("segmentos"),
         isUrgent = texto("prioridad") == "urgente",
         timestampMillis = fecha?.time ?: 0L,
         isFeatured = booleano("isFeatured") ?: false,

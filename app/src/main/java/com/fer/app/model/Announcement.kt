@@ -30,6 +30,8 @@ data class Announcement(
     val secondaryImageUrls: List<String> = emptyList(),
     val tags: List<String> = emptyList(),
     val audiences: List<String> = emptyList(),
+    /** Grupos de becarios a los que va dirigido; vacío = todos los becarios. */
+    val segmentos: List<String> = emptyList(),
     val isUrgent: Boolean = false,
     val timestampMillis: Long = 0L,
     val isSaved: Boolean = false,
