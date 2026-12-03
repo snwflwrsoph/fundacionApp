@@ -64,7 +64,7 @@ fun ConfiguracionScreen(
                 modifier = Modifier.align(Alignment.Center),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onBackground
             )
         }
 
@@ -118,7 +118,7 @@ fun ConfiguracionScreen(
                         .clickable { onReportarProblemaClick() }
                         .padding(horizontal = 28.dp, vertical = 12.dp),
                     fontSize = 16.sp,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.onBackground,
                     textDecoration = TextDecoration.Underline
                 )
             }
@@ -137,7 +137,7 @@ private fun SeccionTitulo(texto: String) {
             .semantics { heading() },
         fontSize = 24.sp,
         fontWeight = FontWeight.Normal,
-        color = MaterialTheme.colorScheme.primary
+        color = MaterialTheme.colorScheme.onBackground
     )
 }
 
@@ -160,7 +160,7 @@ private fun ItemSwitch(
             Text(
                 text = titulo,
                 fontSize = 18.sp,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onBackground
             )
             Text(
                 text = subtitulo,
@@ -201,7 +201,7 @@ private fun Item(
             Text(
                 text = titulo,
                 fontSize = 18.sp,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onBackground
             )
             Text(
                 text = subtitulo,
@@ -212,7 +212,7 @@ private fun Item(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary
+            tint = MaterialTheme.colorScheme.onBackground
         )
     }
 }
